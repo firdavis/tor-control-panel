@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -su
 
-from PyQt5.QtWidgets import QMessageBox
+import sys
+from PyQt5.QtWidgets import QApplication, QMessageBox
 
 from pathlib import Path
 import grp, pwd, getpass
@@ -21,18 +22,17 @@ def configure_debian():
 which prevents Tor Browser using it's own bundled Tor.</P>
 
 <P>One in "/etc/profile.d" (works with sddm display manager but not with lightdm),
- the second one in "/etc/environment.d", not tested yet with other DMs.</P>
-
-Click OK to continue.
+the second one in "/etc/environment.d", not tested yet with other DMs.</P>
 '''
-        msg_box = QMessageBox(QMessageBox.Information, "AppAmor local",
-                           message , QMessageBox.Ok)
+        msg_box = QMessageBox(QMessageBox.Information, "Tor Skip Launch",
+                            message , QMessageBox.Ok)
         msg_box.exec_()
 
-        content = "export TOR_SKIP_LAUNCH=1\n"
+        print(profiled_path)
+        content = "export TOR_SKIP_LAUNCH=1"
         Path(profiled_path).write_text(content, encoding="utf-8")
 
-        content = "TOR_SKIP_LAUNCH=1\n"
+        content = "TOR_SKIP_LAUNCH=1"
         Path(envd_path).write_text(content, encoding="utf-8")
 
         reboot = True
@@ -47,11 +47,10 @@ and plugable transports (lyrebird and webtunnel).</P>
 
 <P>They will be installed in <B>/etc/apparmor.d/local/system_tor</B>
 Then we reload the the apparmor service.</P>
-
-Click OK to continue.
+lt
 '''
         msg_box = QMessageBox(QMessageBox.Information, "AppAmor local",
-                           message , QMessageBox.Ok)
+                            message , QMessageBox.Ok)
         msg_box.exec_()
 
         text = '''
@@ -77,12 +76,12 @@ Click OK to continue.
 
     if not torrc_path.exists() or Path("torrc_path").stat().st_size == 0:
         message = '''We write our own default torrc to replace the one
-installed by Tor.
+    installed by Tor.
 
-Click OK to continue.
-'''
+    Click OK to continue.
+    '''
         msg_box = QMessageBox(QMessageBox.Information, "Write torrc",
-                           message , QMessageBox.Ok)
+                            message , QMessageBox.Ok)
         msg_box.exec_()
 
         content =  '''
@@ -115,16 +114,16 @@ CookieAuthentication 1
         if user_name in group_info.gr_mem:
             return True
 
-    user = getpass.getuser()
+    user = pwd.getpwuid(int(os.environ["PKEXEC_UID"])).pw_name
     group = 'debian-tor'
 
     if not is_user_in_group(user, group):
         subproces.run(
-            ['usermod', 'aG', group, user]
+            ['usermod', '-aG', group, user],
             check=True
         )
 
-
+    testing_needed : bool = False
     webtunnel_path = Path("/usr/bin/webtunnel-client")
     if not webtunnel_path.exists:
         # webtunnel not in stable repo yet.
@@ -132,42 +131,37 @@ CookieAuthentication 1
         message = '''The package webtunnel is not available from Debian stable repository.
 We Install it from the testing repository'.
 
-If the file "/etc/apt/sources.list.d/trixie-testing.sources"or
-"debian-testing.sources" already exists in your system, we don't write it.
+If a file in "/etc/apt/sources.list.d/" whose name contains "testing.sources" exists,
+you do not need to write it.
 Otherwise, we'll write it the for the time of the package installation and delete it.
 
-Do you need the testing repository?
+Do you need the testing repository file?
 '''
         msg_box = QMessageBox(QMessageBox.Question, "Testing repository",
                         message , QMessageBox.Yes | QMessageBox.No)
         reply = msg_box.exec_()
 
         if reply == QMessageBox.Yes:
+            testing_needed = True
             testing_path = Path("/etc/apt/sources.list.d/trixie-testing.sources")
             content ='''
-Types: deb deb-src
-URIs: http://deb.debian.org/debian
-Suites: testing
-Components: main non-free-firmware
-Enabled: yes
-Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 '''
             Path(testing_path).write_text(content, encoding="utf-8")
 
         subproces.run(
-            ['/usr/bin/apt', 'update']
+            ['/usr/bin/apt', 'update'],
             check=True
         )
         subproces.run(
-            ['/usr/bin/apt', 'install', 'webtunnel']
+            ['/usr/bin/apt', 'install', 'webtunnel'],
             check=True
         )
 
-        if reply == QMessageBox.Yes:
-            subproces.run(
-                ['/usr/bin/rm', testing_path]
-                check=True
-            )
+    if testing_needed:
+        subproces.run(
+            ['rm', 'testing_path'],
+            check=True
+        )
 
 
     # ## Check if Tor Browser is installed.
@@ -199,24 +193,26 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
     #     print("Tor Browser is intallled. OK. Finishing configuration...")
     #
 
-    ## Configuration is done.
-    # path = "/etc/tor/configuration_done"
-    # subprocess.run(
-    #     ['sudo', '/usr/bin/tee', path],
-    #     input='',
-    #     check=True
-    # )
-
 
     # If necessary, we have to reboot the system.
     # Let the user know.
     if reboot:
         reply = QMessageBox(QMessageBox.NoIcon, 'Resart requested',
-    '''<p>In order to take into acccount some of the changes made,
-    you MUST reboot your system.</P> ''', QMessageBox.Ok)
+'''<p>In order to take into acccount some of the changes made,
+you MUST reboot your system.</P> ''', QMessageBox.Ok)
         reply.exec_()
 
         subprocess.run(
             ['/usr/sbin/reboot'],
             check=True
         )
+
+
+def main():
+    app = QApplication(sys.argv)
+    configure_debian()
+    sys.exit(app.exec_())
+
+if __name__ == "__main__":
+    main()
+

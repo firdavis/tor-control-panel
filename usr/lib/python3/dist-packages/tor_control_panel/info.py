@@ -5,28 +5,19 @@
 
 from PyQt5 import QtCore, QtWidgets
 
-def pkexec_noauth():
-    text = '''
-polkit.addRule(function(action, subject) {
-    if (action.id == "org.freedesktop.policykit.exec" &&
-        subject.isInGroup("user")) {
-        return polkit.Result.YES;
-    }
-});
-'''
-    return text.strip()
 
 def configuration_info():
     reply = QtWidgets.QMessageBox(QtWidgets.QMessageBox.NoIcon, 'Tor Control Panel configuration for Debian',
 '''<p><b>  First run configuration.<br><br>
 Actions to be performed:</b></p>
-
-<p>   - create a file in /etc/profile.d to force Tor Browser use system tor
+<p>   - Create a file in /etc/profile.d to force Tor Browser use system tor
             instead of it's own bundled tor</p>
-<p>   - check it Tor Browser is installed (in home diredtory)</p>
-<p>   - add user debian-tor</p>
-<p>   - if missing, install tor. Add the %include directive to /etc/tor/torrc</p>
+<p>   - AppArmor. Some permissions are required for tor control panel in debian
+            Added in /etc/apparmor.d/local/system_tor
+<p>   - Write our own torrc replacing the default installed by Tor
+<p>   - Add user to goupd debian-tor</p>
 <p>   - install webtunnel (from Debian testing untill available in stable)
+<p>   - Restart to take into account some of the changes made above
 ''', QtWidgets.QMessageBox.Ok)
     reply.exec_()
 

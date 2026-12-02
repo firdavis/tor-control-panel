@@ -5,11 +5,9 @@
 
 import sys
 import signal
-import os
+import os, subprocess
 
 from . import tor_status, tor_bootstrap, torrc_gen, info
-
-from ../usr.libexec/tor-control-panel import debian_configuration
 
 from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5.QtCore import Qt
@@ -26,12 +24,22 @@ class TorControlPanel(QDialog):
     def __init__(self):
         super(TorControlPanel, self).__init__()
 
+
+
         """
-        This script is actually really useful after the first installation of tor-control-panel.
+        The script 'debian_configuration.py'is actually really useful after the first
+        installation of tor-control-panel.
         Afterwards, we can afford to run it at every start because the conditions for the
         configuration are met after the first run.
         No performance penalty, and the script can be updated whenever required.
         """
+        result = subprocess.run(
+            ["/usr/bin/pkexec", "/usr/libexec/tor_control_panel/debian_configuration.py"],
+            capture_output=True, text=True
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"configuration failed ({result.returncode}): {result.stderr}")
+
 
         self.setMinimumSize(650, 465)
         self.setWindowFlag(Qt.WindowMinimizeButtonHint)
