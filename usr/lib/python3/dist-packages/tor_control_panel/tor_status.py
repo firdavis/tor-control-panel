@@ -6,7 +6,7 @@
 import subprocess
 from stem.control import Controller
 
-torrc_file_path = '/etc/tor/torrc'
+torrc_file_path =  '/etc/torrc.d/40_default.conf'
 
 
 def tor_status():
@@ -56,7 +56,6 @@ def set_enabled():
         ["pkexec", "/usr/libexec/tor-control-panel/write_torrc.py"],
         input=content,
         text=True,
-        check=True
     )
 
     ## When using system tor, the DisableNetwork line seems to be ignored in torrc.

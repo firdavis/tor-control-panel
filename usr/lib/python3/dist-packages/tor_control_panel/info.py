@@ -5,6 +5,14 @@
 
 from PyQt5 import QtCore, QtWidgets
 
+# def show_configuration_failed(arg):
+#     reply = QtWidgets.QMessageBox(QtWidgets.QMessageBox.NoIcon, 'Configuration failed',
+# '''webtunnel installation failed:
+# +  $arg
+# ''', QtWidgets.QMessageBox.Ok)
+#     reply.exec_()
+
+
 
 def configuration_info():
     reply = QtWidgets.QMessageBox(QtWidgets.QMessageBox.NoIcon, 'Tor Control Panel configuration for Debian',
@@ -20,6 +28,15 @@ Actions to be performed:</b></p>
 <p>   - Restart to take into account some of the changes made above
 ''', QtWidgets.QMessageBox.Ok)
     reply.exec_()
+
+
+def show_reboot_needed():
+    reply = QtWidgets.QMessageBox(QtWidgets.QMessageBox.NoIcon, "Reboot required",
+'''Some changes in Debian configuration require to reboot your system
+for them to take effect.
+''', QtWidgets.QMessageBox.Ok)
+    reply.exec_()
+
 
 
 def show_help_censorship():

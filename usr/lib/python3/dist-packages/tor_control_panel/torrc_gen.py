@@ -12,7 +12,7 @@ import subprocess
 from . import info
 
 
-torrc_file_path = '/etc/tor/torrc'
+torrc_file_path =  '/etc/torrc.d/40_default.conf'
 
 bridges_default_path = '/usr/share/tor-control-panel/bridges/bridges_default'
 
@@ -47,7 +47,7 @@ def user_path():
     return torrc_file_path
 
 def gen_torrc(args):
-    bridge_type = str(args[0]) if len(args) > 0 else 'None'
+    bridge_type = str(args[0]) if len(args) > 1 else 'error-unknown-bridge-type'
     custom_bridges = str(args[1]) if len(args) > 1 else 'error-unknown-bridge-type'
     proxy_type = str(args[2]) if len(args) > 2 else 'None'
 
@@ -57,7 +57,9 @@ def gen_torrc(args):
     # torrc_content = ['%s# %s\n' % (info.torrc_text(), torrc_file_path), 'DisableNetwork 0\n']
     torrc_content = ['%s' % info.torrc_text()]
 
+    print("Bridge type:", bridge_type)
     if bridge_type != 'None':
+        print(bridge_type)
         if bridge_type in bridges_type:
             torrc_content.append(command_useBridges)
             torrc_content.append(bridges_command[bridges_type.index(bridge_type)])
@@ -67,8 +69,8 @@ def gen_torrc(args):
                     torrc_content.append('{0}\n'.format(bridge))
 
     if custom_bridges != 'None':
-        torrc_content.append('\n## Custom bridges are used')
         torrc_content.append(command_useBridges)
+        torrc_content.append('# Custom bridges ')
         ## Emit the matching ClientTransportPlugin line for every pluggable
         ## transport present in the custom bridges. A Bridge line's first token
         ## is the transport name ('obfs4', 'snowflake', 'meek_lite'); a plain
@@ -115,22 +117,25 @@ def gen_torrc(args):
 
     final_torrc_content = ''.join(torrc_content)
     content =  final_torrc_content
-
-    subprocess.run(
-        ["/usr/libexec/tor-control-panel/write_torrc.py"],
+    print(content)
+    result = subprocess.run(
+        ["/usr/bin/pkexec", "/usr/libexec/tor_control_panel/write_torrc.py"],
         input=content,
+        capture_output=True,
         text=True,
-        check=True
+        timeout=100
     )
+    if result != 0:
+        print("torrc result:", result)
+
 
 def parse_torrc():
-
     # if os.path.exists(torrc_file_path):
     torrc_file_path_obj = Path(torrc_file_path)
     torrc_file_contents = torrc_file_path_obj.read_text(encoding="utf-8")
     torrc_file_lines = torrc_file_contents.split("\n")
     use_bridge = 'UseBridges' in torrc_file_contents
-    use_custom_bridges = '# Custom bridges are used' in torrc_file_contents
+    use_custom_bridges = 'Custom bridges' in torrc_file_contents
     use_proxy = 'Proxy' in torrc_file_contents
 
     ## Default to 'None' so use_bridge with no parseable Bridge line (and not

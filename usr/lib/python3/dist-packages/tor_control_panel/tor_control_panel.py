@@ -4,7 +4,7 @@
 ## See the file COPYING for copying conditions.
 
 import sys
-import signal
+import signal, logging
 import os, subprocess
 
 from . import tor_status, tor_bootstrap, torrc_gen, info
@@ -23,22 +23,6 @@ from sanitize_string.sanitize_string_lib import sanitize_string
 class TorControlPanel(QDialog):
     def __init__(self):
         super(TorControlPanel, self).__init__()
-
-
-
-        """
-        The script 'debian_configuration.py'is actually really useful after the first
-        installation of tor-control-panel.
-        Afterwards, we can afford to run it at every start because the conditions for the
-        configuration are met after the first run.
-        No performance penalty, and the script can be updated whenever required.
-        """
-        result = subprocess.run(
-            ["/usr/bin/pkexec", "/usr/libexec/tor_control_panel/debian_configuration.py"],
-            capture_output=True, text=True
-        )
-        if result.returncode != 0:
-            raise RuntimeError(f"configuration failed ({result.returncode}): {result.stderr}")
 
 
         self.setMinimumSize(650, 465)
@@ -65,7 +49,7 @@ class TorControlPanel(QDialog):
         self.message = ''
         self.tor_message = info.tor_stopped()
         self.tor_running_path = '/run/tor/tor.pid'
-        self.torrc_file_path =  '/etc/tor/torrc'
+        self.torrc_file_path =  '/etc/torrc.d/40_default.conf'
         # Make sure torrc exists, otherwise write default torrc.
         if os.path.exists(self.torrc_file_path):
             pass
@@ -322,6 +306,7 @@ class TorControlPanel(QDialog):
 
         self.setup_ui()
 
+
     def setup_ui(self):
         self.tabs.addTab(self.tab1, 'Control')
         self.tabs.addTab(self.tab3, 'Utilities')
@@ -442,6 +427,7 @@ class TorControlPanel(QDialog):
         self.refresh_button.setMaximumWidth(70)
         self.refresh_button.setFlat(True)
 
+
     def newnym(self):
         import stem
         from stem import Signal
@@ -457,9 +443,11 @@ class TorControlPanel(QDialog):
         except stem.UnsatisfiableRequest:
             print('signal NEWNYM  failed to be processed')
 
+
     def onioncircuits(self):
         command = 'onioncircuits &'
         call(command, shell=True)
+
 
     def update_bootstrap(self, bootstrap_phase, bootstrap_percent):
         self.bootstrap_progress.show()
@@ -501,6 +489,7 @@ class TorControlPanel(QDialog):
             self.control_box.setEnabled(True)
             self.refresh_status()
 
+
     def stop_bootstrap_thread(self):
         ## Guard against a terminate() before start_bootstrap() ever created the
         ## thread, which would otherwise raise AttributeError
@@ -510,10 +499,12 @@ class TorControlPanel(QDialog):
             ## not proceed while the old QThread is still shutting down.
             self.bootstrap_thread.wait()
 
+
     def start_bootstrap(self):
         self.bootstrap_thread = tor_bootstrap.TorBootstrap(self)
         self.bootstrap_thread.signal.connect(self.update_bootstrap)
         self.bootstrap_thread.start()
+
 
     def hide_custom_bridges(self):
         self.status.show()
@@ -522,10 +513,12 @@ class TorControlPanel(QDialog):
         self.custom_bridges_frame.hide()
         self.exit_configuration()
 
+
     def check_valid_custom_bridges(self):
         bridges = self.custom_bridges.toPlainText()
         return (bridges.startswith('obfs4')
                 or (('.' in bridges) and (':' in bridges)))
+
 
     def accept_custom_bridges(self):
         if not self.check_valid_custom_bridges():
@@ -537,6 +530,7 @@ class TorControlPanel(QDialog):
             self.hide_custom_bridges()
             self.set_torrc()
 
+
     def valid_ip(self, address):
         import socket
         try:
@@ -545,6 +539,7 @@ class TorControlPanel(QDialog):
             return True
         except socket.error:
             return False
+
 
     def valid_port(self, port):
         try:
@@ -555,9 +550,11 @@ class TorControlPanel(QDialog):
         except (ValueError, TypeError):
             return False
 
+
     def check_valid_proxy_settings(self):
         return (self.valid_ip(self.proxy_ip_edit.text()) and
                 self.valid_port(self.proxy_port_edit.text()))
+
 
     def proxy_settings_show(self, proxy):
         if proxy == 'None':
@@ -582,6 +579,7 @@ class TorControlPanel(QDialog):
                           self.configure_button.text()
             self.proxy_user_edit.setEnabled(enable_auth)
             self.proxy_pwd_edit.setEnabled(enable_auth)
+
 
     def configure(self):
         if 'Configure' in self.configure_button.text():
@@ -611,6 +609,7 @@ class TorControlPanel(QDialog):
 
         elif 'Accept' in self.configure_button.text():
             bridge = self.bridges_combo.currentText()
+            print("Bridge from Accept:", bridge)
             if self.bridges_combo.currentText() in self.default_bridges:
                 self.use_default_bridges = True
                 self.use_custom_bridges = False
@@ -657,7 +656,6 @@ class TorControlPanel(QDialog):
                     self.valid_proxy.setWindowModality(QtCore.Qt.WindowModal)
                     self.valid_proxy.exec_()
                     return
-
             else:
                 self.use_proxy = False
 
@@ -668,10 +666,12 @@ class TorControlPanel(QDialog):
             if not self.use_custom_bridges and tor_is_enabled :
                 self.set_torrc()
 
+
     def set_torrc(self):
         args = []
 
         if self.use_default_bridges:
+            print("Bridge from set_torrc:", self.bridges_combo.currentText())
             args.append(self.bridges_combo.currentText().split()[0])
         else:
             args.append('None')
@@ -696,6 +696,7 @@ class TorControlPanel(QDialog):
         self.restart_tor()
         self.exit_configuration()
 
+
     def exit_configuration(self):
         self.configure_button.setText(' Configure')
         self.configure_button.setIcon(self.tool_icon)
@@ -712,12 +713,14 @@ class TorControlPanel(QDialog):
         self.proxy_user_edit.setEnabled(False)
         self.proxy_pwd_edit.setEnabled(False)
 
+
     def refresh_status(self):
         self.tor_message_browser.setText(self.message)
         color = self.tor_status_color[self.tor_status_list.index(
             self.tor_status)]
         self.status.setStyleSheet('background-color:%s; color:white; \
                                   font:bold' % color)
+
 
     def refresh_logs(self):
         for button in self.files_box.findChildren(QRadioButton):
@@ -777,6 +780,7 @@ class TorControlPanel(QDialog):
                 self.file_browser.setText(text)
                 self.file_browser.moveCursor(QtGui.QTextCursor.End)
 
+
     def refresh_user_configuration(self):
         args = torrc_gen.parse_torrc()
 
@@ -804,6 +808,7 @@ class TorControlPanel(QDialog):
         else:
             self.use_proxy = False
 
+
     def set_network_toggle(self, label):
         ## Ensure the bridges selector ends with exactly one network toggle
         ## entry ('Disable network' or 'Enable network'). Removing by text
@@ -814,6 +819,7 @@ class TorControlPanel(QDialog):
                 self.bridges_combo.removeItem(index)
                 index = self.bridges_combo.findText(text)
         self.bridges_combo.addItem(label)
+
 
     def refresh(self, bootstrap):
         ## get status
@@ -854,6 +860,7 @@ class TorControlPanel(QDialog):
         self.refresh_user_configuration()
         self.refresh_logs()
 
+
     def restart_tor(self):
         if not self.bootstrap_done:
             self.stop_bootstrap_thread()
@@ -867,6 +874,7 @@ class TorControlPanel(QDialog):
 
         self.start_bootstrap()
 
+
     def stop_tor(self):
         self.restart_button.setEnabled(True)
         if not self.bootstrap_done:
@@ -876,6 +884,7 @@ class TorControlPanel(QDialog):
         p = Popen(stop_command, shell=True)
         p.wait()
         self.refresh(True)
+
 
     def quit(self):
         if not self.bootstrap_done:
@@ -893,13 +902,38 @@ def main():
         sys.exit(1)
 
     app = QApplication(sys.argv)
+    """
+    The root script 'debian_configuration.py' is actually really useful after the first
+    installation of tor-control-panel.
+    Afterwards, we can afford to run it at every start because the conditions for the
+    configuration should be met after the first TCP run.
+    No performance penalty, and the script can be updated whenever required.
+    """
+    steps = [
+        "skip-launch",
+        "apparmor",
+        "torrc",
+        "group",
+        "webtunnel"
+        ]
+    result = subprocess.run(
+        ["/usr/bin/pkexec", "/usr/libexec/tor_control_panel/debian_configuration.py", *steps],
+        capture_output=True, text=True, timeout=2000)
+    rc = result.returncode
+    if rc in (126, 127):
+        info.show_configuration_not_authorized()          # no polkit agent, inactive session...
+    elif rc == 1:
+        info.show_configuration_failed(result.stderr)
+    elif rc == 2:
+        logging.error("bad step name: %s", result.stderr)  # programming error
+    else:
+        if rc in (20, 30):
+            info.show_webtunnel_failed(result.stderr)     # "will be retried later" + per-user flag
+        if rc in (10, 30):
+            info.show_reboot_needed()
 
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
-
-    timer = QtCore.QTimer()
-    timer.start(500)
-    timer.timeout.connect(lambda: None)
 
     tor_controller = TorControlPanel()
     tor_controller.refresh(True)

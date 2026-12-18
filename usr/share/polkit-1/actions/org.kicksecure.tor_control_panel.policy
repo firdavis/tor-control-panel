@@ -6,20 +6,9 @@
 <policyconfig>
   <vendor>Tor Control Panel</vendor>
 
-  <action id="org.kicksecure.tor-control-panel.write-torrc">
-    <description>Write the Tor configuration file</description>
-    <message>Authentication is required to modify the Tor configuration</message>
-    <defaults>
-      <allow_any>no</allow_any>
-      <allow_inactive>no</allow_inactive>
-      <allow_active>yes</allow_active>
-    </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/tor_control_panel/write_torrc.py</annotate>
-  </action>
-
   <action id="org.kicksecure.tor-control-panel.debian-configuration">
     <description>Run the configuration script after installation</description>
-    <message>Authentication is required to configure Tor Control Panel</message>
+    <message>Authentication is required to configure Tor Control Panel for Debian</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>
@@ -27,4 +16,16 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/tor_control_panel/debian_configuration.py</annotate>
   </action>
+
+  <action id="org.kicksecure.tor-control-panel.write-torrc">
+    <description>Write the Tor configuration file</description>
+    <message>Authentication is required to write torrc</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/tor_control_panel/write_torrc.py</annotate>
+  </action>
 </policyconfig>
+
