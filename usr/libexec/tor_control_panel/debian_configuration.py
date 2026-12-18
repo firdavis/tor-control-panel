@@ -70,14 +70,14 @@ def step_apparmor() -> bool:
     local.parent.mkdir(parents=True, exist_ok=True)
     local.write_text('''# Additions for tor-control-panel
 
-/run/tor rw,
-/run/tor/log rwk,
+  /run/tor rw,
+  /run/tor/log rwk,
 
-/etc/torrc.d/ rw,
-/etc/torrc.d/** rw,
+  /etc/torrc.d/ rw,
+  /etc/torrc.d/** rw,
 
-/usr/bin/webtunnel-client ix,
-/usr/bin/lyrebird ix,
+  /usr/bin/webtunnel-client ix,
+  #/usr/bin/lyrebird ix,
 ''', encoding="utf-8")
     profile = Path("/etc/apparmor.d/system_tor")
     if profile.exists():
@@ -175,7 +175,7 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 ''', encoding="utf-8")
             created = True
         run(['/usr/bin/apt-get', 'update'], env=APT_ENV)
-        run(['/usr/bin/apt-get', 'install', '-y', 'webtunnel-client'], env=APT_ENV)
+        run(['/usr/bin/apt-get', 'install', '-y', 'webtunnel'], env=APT_ENV)
     finally:
         if created:
             temp_sources.unlink(missing_ok=True)

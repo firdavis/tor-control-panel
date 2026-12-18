@@ -928,7 +928,8 @@ def main():
         logging.error("bad step name: %s", result.stderr)  # programming error
     else:
         if rc in (20, 30):
-            info.show_webtunnel_failed(result.stderr)     # "will be retried later" + per-user flag
+            print("error 20 .", result.returncode, result.stderr)
+            info.show_webtunnel_failed(result.stderr)     # "will be retried later" + per-user flag1
         if rc in (10, 30):
             info.show_reboot_needed()
 
