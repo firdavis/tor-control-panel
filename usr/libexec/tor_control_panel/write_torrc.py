@@ -31,10 +31,10 @@ RULES = {
 # Exact lines only: no arguments can be appended to the transport programs.
 ALLOWED_LINES = {
     "Log notice file /run/tor/log",
-    "ClientTransportPlugin obfs4 exec /usr/bin/lyrebird",
+    "ClientTransportPlugin obfs4 exec /usr/bin/obfs4proxy",
     "ClientTransportPlugin webtunnel exec /usr/bin/webtunnel-client",
     "ClientTransportPlugin snowflake exec /usr/bin/snowflake-client",
-    # add the exact lines torrc_gen.py writes, e.g. meek if you use it
+    "ClientTransportPlugin meek_lite exec /usr/bin/obfs4proxy",
 }
 
 def validate(content: str) -> None:
