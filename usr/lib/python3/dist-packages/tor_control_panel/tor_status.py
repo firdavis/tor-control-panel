@@ -95,7 +95,6 @@ def set_disabled():
         ["pkexec", "/usr/libexec/tor-control-panel/write_torrc.py"],
         input=content,
         text=True,
-        check=True
     )
 
     with Controller.from_port(port=9051) as controller:

@@ -2,11 +2,11 @@
 ## See the file COPYING for copying conditions.
 
 [Desktop Entry]
-Categories=System;
+Cateusr/share/applications/tor-control-panel.desktopgories=System;
 Type=Application
 Comment[en_US]=Tor Connection Configuration
 Comment=Tor Connection Configuration
-Exec=/usr/libexec/tor-control-panel/tor-control-panel
+Exec=/usr/libexec/tor_control_panel/tor-control-panel
 GenericName[en_US]=Tor Control Panel
 GenericName=Tor Control Panel
 Icon=/usr/share/tor-control-panel/icons/tools.png

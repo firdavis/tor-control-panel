@@ -880,7 +880,7 @@ class TorControlPanel(QDialog):
         if not self.bootstrap_done:
             self.bootstrap_progress.hide()
             self.bootstrap_thread.terminate()
-        stop_command =   '/usr/bin/systemctl stop tor@default.service'
+        stop_command =  '/usr/bin/systemctl stop tor@default.service'
         p = Popen(stop_command, shell=True)
         p.wait()
         self.refresh(True)
@@ -920,10 +920,12 @@ def main():
         ["/usr/bin/pkexec", "/usr/libexec/tor_control_panel/debian_configuration.py", *steps],
         capture_output=True, text=True, timeout=2000)
     rc = result.returncode
+    print("result-code: ", rc)
     if rc in (126, 127):
         info.show_configuration_not_authorized()          # no polkit agent, inactive session...
     elif rc == 1:
-        info.show_configuration_failed(result.stderr)
+        print("trublion  ", result.stderr)
+        # info.show_configuration_failed(result.stderr)
     elif rc == 2:
         logging.error("bad step name: %s", result.stderr)  # programming error
     else:
@@ -932,6 +934,7 @@ def main():
             info.show_webtunnel_failed(result.stderr)     # "will be retried later" + per-user flag1
         if rc in (10, 30):
             info.show_reboot_needed()
+            subprocess.run(["/usr/sbin/reboot"])
 
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
