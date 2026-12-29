@@ -58,7 +58,7 @@ class TorControlPanel(QDialog):
             torrc_gen.gen_torrc(args)
 
         self.button_name = ['systemd &journal', 'Tor &log', '&torrc']
-        self.journal_command = ['/usr/bin/journalctl', '-n', '200', '-u', 'tor@default.service']
+        self.journal_command = ['pkexec', '/usr/bin/journalctl', '-n', '200', '-u', 'tor@default.service']
 
         self.bridges = ['None',
                         'webtunnel',
@@ -438,7 +438,7 @@ class TorControlPanel(QDialog):
             with Controller.from_port(port=9051) as controller:
                 controller.authenticate()
                 controller.signal(Signal.NEWNYM)
-                # self.restart_tor()
+                print("Sigal NEWNYM was sent")
 
         except stem.UnsatisfiableRequest:
             print('signal NEWNYM  failed to be processed')
@@ -725,7 +725,7 @@ class TorControlPanel(QDialog):
     def refresh_logs(self):
         for button in self.files_box.findChildren(QRadioButton):
             if button.isChecked():
-                journal_command = ['/usr/bin/journalctl', '-n', '200', '-u', 'tor@default.service']
+                journal_command = ['pkexec', '/usr/bin/journalctl', '-n', '200', '-u', 'tor@default.service']
 
                 if button.text() == self.button_name[0]:
                     # text = show_tor_journal()

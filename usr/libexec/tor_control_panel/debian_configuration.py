@@ -53,67 +53,28 @@ def invoking_user() -> str:
 
 # ---------------------------------------------------------------- steps
 
-# def step_skip_launch() -> bool:
-#     profiled = Path("/etc/profile.d/torbrowser_skip.sh")
-#     envd = Path("/etc/environment.d/torbrowser_skip.conf")
-#     print('drth    ùh        ù  g lĝ l ')
-#     if profiled.exists() and envd.exists():
-#         print("rpoerprfernfà_àef fepopfie ")
-#         return False
-#     print('drth    ùh        ù  g lĝ l ')
-#     try:
-#         profiled_text = '''
-# # Force Tor Browser to use system Tor instead of it's own bundled Tor.
-# export TOR_SKIP_LAUNCH=1
-# # Those two lines fix the warning showing since Tor Browser 16.
-# # Thanks to https://forums.whonix.org/t/solved-tor-browser-shows-warning-
-# # message-in-custom-workstation-after-update-to-16-0/23680/4
-# export TOR_CONTROL_HOST=10.152.152.10
-# export TOR_CONTROL_PORT=9051
-# '''
-#         envd_text = '''
-# # Force Tor Browser to use system Tor instead of it's own bundled Tor.
-# TOR_SKIP_LAUNCH=1
-# # Those two lines fix the warning showing since Tor Browser 16.
-# # Thanks to https://forums.whonix.org/t/solved-tor-browser-shows-warning-
-# #  message-in-custom-workstation-after-update-to-16-0/23680/4
-# TOR_CONTROL_HOST=10.152.152.10
-# TOR_CONTROL_PORT=9051
-# '''
-#         profiled.parent.mkdir(parents=True, exist_ok=True)
-#         envd.parent.mkdir(parents=True, exist_ok=True)
-#         profiled.write_text(profiled_text(), encoding="utf-8")
-#         envd.write_text(envd_text(), encoding="utf-8")
-#         return True
-#
-#     except Exception as e:
-#         print("exception from step_skip_launch", e)
-#         print(e, sys.stdout(), '\n', sys.stderr)
+SKIP_MARKER = "TOR_CONTROL_COOKIE_AUTH_FILE"
 
 def step_skip_launch() -> bool:
     profiled = Path("/etc/profile.d/torbrowser_skip.sh")
     envd = Path("/etc/environment.d/torbrowser_skip.conf")
-    if profiled.exists() and envd.exists():
+
+    def current(p: Path) -> bool:
+        return p.exists() and SKIP_MARKER in p.read_text(encoding="utf-8")
+
+    if current(profiled) and current(envd):
         return False
 
-    profiled_text = '''
-# Force Tor Browser to use system Tor instead of it's own bundled Tor.
-export TOR_SKIP_LAUNCH=1
-# Those two lines fix the warning showing since Tor Browser 16.
-# Thanks to https://forums.whonix.org/t/solved-tor-browser-shows-warning-
-# message-in-custom-workstation-after-update-to-16-0/23680/4
-export TOR_CONTROL_HOST=10.152.152.10
-export TOR_CONTROL_PORT=9051
-'''
-    envd_text = '''
-# Force Tor Browser to use system Tor instead of it's own bundled Tor.
-TOR_SKIP_LAUNCH=1
-# Those two lines fix the warning showing since Tor Browser 16.
-# Thanks to https://forums.whonix.org/t/solved-tor-browser-shows-warning-
-#  message-in-custom-workstation-after-update-to-16-0/23680/4
-TOR_CONTROL_HOST=10.152.152.10
-TOR_CONTROL_PORT=9051
-'''
+    comment = ("# Force Tor Browser to use system Tor instead of its own bundled Tor.\n"
+                         "# The control variables fix the warning shown since Tor Browser 16, see\n"
+                         "# https://forums.whonix.org/t/solved-tor-browser-shows-warning-message-in-custom-workstation-after-update-to-16-0/23680/4\n\n")
+    values = ("TOR_SKIP_LAUNCH=1\n"
+                    "TOR_CONTROL_HOST=127.0.0.1\n"
+                    "TOR_CONTROL_PORT=9051\n"
+                    "TOR_CONTROL_COOKIE_AUTH_FILE=/run/tor/control.authcookie\n")
+    profiled_text = comment + "".join(f"export {l}\n" for l in values.splitlines())
+    envd_text = comment + values
+
     profiled.parent.mkdir(parents=True, exist_ok=True)
     envd.parent.mkdir(parents=True, exist_ok=True)
     profiled.write_text(profiled_text, encoding="utf-8")
@@ -129,7 +90,7 @@ def step_apparmor() -> bool:
     local.write_text('''# Additions for tor-control-panel
 
   /run/tor rw,
-  /run/tor/log rwk,
+  /run/tor/** rwk,
 
   /etc/torrc.d/ rw,
   /etc/torrc.d/** rw,
